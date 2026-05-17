@@ -126,6 +126,13 @@ We also welcome contributions to our [documentation](https://github.com/cline/cl
 
 Anyone can contribute code to Cline, but we ask that you follow these guidelines to ensure your contributions can be smoothly integrated:
 
+### Handling Private Keys and Other Secrets
+
+- Never commit private keys, seed phrases, API keys, tokens, or credentials to the repository.
+- Use GitHub Actions secrets for CI/CD (`Settings` → `Secrets and variables` → `Actions`) when workflows need sensitive values.
+- Keep local-only secrets in ignored files such as `.env` or `.secrets`.
+- If a secret is accidentally committed, rotate/revoke it immediately and remove it from history before requesting review.
+
 1. **Keep Pull Requests Focused**
 
     - Limit PRs to a single feature or bug fix
