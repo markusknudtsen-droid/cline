@@ -23,8 +23,21 @@ jobs:
        contains(github.event.comment.body, '/test-jetbrains') &&
        contains(fromJSON('["MEMBER","OWNER","COLLABORATOR"]'), github.event.comment.author_association))
     steps:
+      - name: Check if required secret is available
+        id: check-secret
+        env:
+          CLINE_JETBRAINS_WORKFLOW_KEY: ${{ secrets.CLINE_JETBRAINS_WORKFLOW_KEY }}
+        run: |
+          if [ -z "$CLINE_JETBRAINS_WORKFLOW_KEY" ]; then
+            echo "secret_available=false" >> $GITHUB_OUTPUT
+            echo "::warning::CLINE_JETBRAINS_WORKFLOW_KEY secret is not available. Skipping JetBrains integration test trigger. This is expected in forked repositories."
+          else
+            echo "secret_available=true" >> $GITHUB_OUTPUT
+          fi
+
       - name: Generate GitHub App Token
         id: app-token
+        if: steps.check-secret.outputs.secret_available == 'true'
         uses: actions/create-github-app-token@v1
         with:
           app-id: 1998650
@@ -34,7 +47,7 @@ jobs:
 
       - name: Get PR details (for issue_comment trigger)
         id: pr-details
-        if: github.event_name == 'issue_comment'
+        if: steps.check-secret.outputs.secret_available == 'true' && github.event_name == 'issue_comment'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -46,6 +59,7 @@ jobs:
 
       - name: Sanitize untrusted inputs
         id: sanitize
+        if: steps.check-secret.outputs.secret_available == 'true'
         env:
           RAW_BRANCH_NAME: ${{ github.event_name == 'pull_request_target' && github.head_ref || steps.pr-details.outputs.head_ref }}
           RAW_PR_TITLE: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.title || steps.pr-details.outputs.title }}
@@ -59,6 +73,7 @@ jobs:
           echo "pr_title=$PR_TITLE_JSON" >> $GITHUB_OUTPUT
 
       - name: Trigger IntelliJ Plugin Integration Test
+        if: steps.check-secret.outputs.secret_available == 'true'
         env:
           BRANCH_NAME: ${{ steps.sanitize.outputs.branch_name }}
           PR_TITLE: ${{ steps.sanitize.outputs.pr_title }}
@@ -87,6 +102,7 @@ jobs:
           EOF
 
       - name: Log trigger details
+        if: steps.check-secret.outputs.secret_available == 'true'
         env:
           PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
           PR_SHA: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || steps.pr-details.outputs.head_sha }}
